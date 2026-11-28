@@ -6,6 +6,8 @@ import { _paths } from '@src/utils/paths';
 
 declare const logger: any;
 
+type PuppeteerPage = Awaited<ReturnType<NonNullable<Puppeteer['browser']>['newPage']>>;
+
 export type ScreenshotOptions = {
   SOptions?: {
     type: 'jpeg' | 'png' | 'webp';
@@ -47,12 +49,14 @@ export class YukiPuppeteerRender {
     if (!(await this.puppeteerInstance.isStart())) return false;
     let name = Options?.modelName ?? 'yuki-plugin';
     let pageHeight = Options?.pageSplitHeight ?? 8000; // 分割图片高度，默认 8000
+    let page: PuppeteerPage | null = null;
 
     try {
       const browser = this.puppeteerInstance.browser;
-      const page = await browser?.newPage().catch(err => {
-        console.error(err);
-      });
+      page =
+        (await browser?.newPage().catch(err => {
+          console.error(err);
+        })) ?? null;
       if (!page) return false;
 
       // 设置请求 Header
@@ -136,12 +140,12 @@ export class YukiPuppeteerRender {
         console.error(`[图片生成][${name}] 图片生成为空`);
         return false;
       }
-      // 关闭页面
-      await page.close().catch(err => console.error(err));
       return { img: ret }; // 返回图像数组
     } catch (err) {
       console.error('[puppeteer] newPage', err);
       return false;
+    } finally {
+      await page?.close().catch(err => console.error('[puppeteer] close page error:', err));
     }
   }
 }

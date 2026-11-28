@@ -1,11 +1,14 @@
 import React from 'react';
-import { Picture, ComponentCreateOpsionType } from 'jsxp';
+import { mkdir, writeFile } from 'fs/promises';
+import path from 'path';
+import { Picture, Puppeteer, ComponentCreateOptionsType } from 'jsxp';
 import { YukiPuppeteerRender, ScreenshotOptions } from '@src/utils/puppeteer.render';
+import { _paths } from '@src/utils/paths';
 import * as ReactPages from '@src/components/index';
 
 // 定义 Image 类，继承自 Picture 类
 class Image extends Picture {
-  // 私有属性，用于存储 YukiPuppeteerRender 实例
+  private puppeteerInstance: Puppeteer;
   private yukiPuppeteerRender: YukiPuppeteerRender;
 
   /**
@@ -13,14 +16,12 @@ class Image extends Picture {
    * @param launchOptions Puppeteer 启动选项，可选。父类有默认的设置。
    */
   constructor() {
-    // 继承父类实例
-    super();
-    // 父类已经实例化组件渲染对象
-    //this.component;
-    // 父类已经实例化启动 Puppeteer
-    //this.puppeteer.start();
-    // 初始化 YukiPuppeteerRender 实例
-    this.yukiPuppeteerRender = new YukiPuppeteerRender(this.puppeteer);
+    const launchOptions = {
+      args: ['--disable-gpu', '--disable-setuid-sandbox', '--no-first-run', '--no-sandbox', '--no-zygote']
+    };
+    super(launchOptions, 'puppeteer');
+    this.puppeteerInstance = new Puppeteer(launchOptions);
+    this.yukiPuppeteerRender = new YukiPuppeteerRender(this.puppeteerInstance);
   }
 
   /**
@@ -28,7 +29,7 @@ class Image extends Picture {
    * @param uid 唯一标识符
    * @param page 组件名称
    * @param props 传入的组件参数
-   * @param ComponentCreateOpsion 组件创建选项
+   * @param ComponentCreateOptions 组件创建选项
    * @param ScreenshotOptions 截图选项
    * @returns {false | {img: buffer[]}}
    */
@@ -37,20 +38,18 @@ class Image extends Picture {
     page: string,
     props: T = {} as T,
     ScreenshotOptions?: ScreenshotOptions,
-    ComponentCreateOpsion?: ComponentCreateOpsionType
+    ComponentCreateOptions?: ComponentCreateOptionsType
   ): Promise<false | { img: Buffer[] }> {
-    // 根据组件名称获取对应的 React 组件
+    // 根据组件名称获取对应的 React 组件element
     const Page = ReactPages[page];
-    // 调用 yukiPuppeteerRender 进行截图操作
-    return this.yukiPuppeteerRender.yukiScreenshot(
-      this.component.compile({
-        path: page,
-        name: `${uid}.html`,
-        component: <Page {...props} />,
-        ...ComponentCreateOpsion
-      }),
-      ScreenshotOptions
-    );
+    const html = ComponentCreateOptions
+      ? await this.component.compile(ComponentCreateOptions)
+      : await this.component.compile({ component: <Page {...props} /> });
+    const htmlDir = path.join(_paths.botTempPath, 'html', 'yuki-plugin', page);
+    const htmlPath = path.join(htmlDir, `${uid}.html`);
+    await mkdir(htmlDir, { recursive: true });
+    await writeFile(htmlPath, html, 'utf8');
+    return this.yukiPuppeteerRender.yukiScreenshot(htmlPath, ScreenshotOptions);
   }
 }
 
@@ -63,7 +62,7 @@ const queue: Array<{
   page: string;
   props: any;
   ScreenshotOptions?: ScreenshotOptions;
-  ComponentCreateOpsion?: ComponentCreateOpsionType;
+  ComponentCreateOptions?: ComponentCreateOptionsType;
   resolve: (value: false | { img: Buffer[] }) => void;
   reject: (reason?: any) => void;
 }> = [];
@@ -84,11 +83,11 @@ const processQueue = async () => {
   // 设置 isProcessing 为 true，表示有任务正在处理
   isProcessing = true;
   // 从队列中取出第一个任务
-  const { uid, page, props, ScreenshotOptions, ComponentCreateOpsion, resolve, reject } = queue.shift()!;
+  const { uid, page, props, ScreenshotOptions, ComponentCreateOptions, resolve, reject } = queue.shift()!;
 
   try {
     // 调用实例方法 renderPage 执行任务
-    const img = await instance._renderPage(uid, page, props, ScreenshotOptions, ComponentCreateOpsion);
+    const img = await instance._renderPage(uid, page, props, ScreenshotOptions, ComponentCreateOptions);
     // 任务成功完成，调用 resolve 回调函数
     resolve(img);
   } catch (error) {
@@ -106,7 +105,7 @@ const processQueue = async () => {
  * @param uid 唯一标识符
  * @param page 组件名称
  * @param props 传入的组件参数
- * @param ComponentCreateOpsion 组件创建选项
+ * @param ComponentCreateOptions 组件创建选项
  * @param ScreenshotOptions 截图选项
  * @returns {false | {img: buffer[]}}
  */
@@ -115,14 +114,14 @@ const renderPage = async <T = any,>(
   page: string,
   props: T = {} as T,
   ScreenshotOptions?: ScreenshotOptions,
-  ComponentCreateOpsion?: ComponentCreateOpsionType
+  ComponentCreateOptions?: ComponentCreateOptionsType
 ): Promise<false | { img: Buffer[] }> => {
   if (!instance) {
     instance = new Image();
   }
   return new Promise((resolve, reject) => {
     // 将任务添加到队列中
-    queue.push({ uid, page, props, ScreenshotOptions, ComponentCreateOpsion, resolve, reject });
+    queue.push({ uid, page, props, ScreenshotOptions, ComponentCreateOptions, resolve, reject });
     // 如果没有任务正在处理，则开始处理队列
     if (!isProcessing) {
       processQueue();
