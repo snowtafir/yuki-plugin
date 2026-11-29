@@ -32,12 +32,11 @@ chromium-browser --version
 
 # 🌰一、安装插件
 
-## 选择安装方式
-按照网络情况以及使用的bot框架是`Yunzaijs`还是`Yunzai-V3`，选择对应的安装方式。
+## TRSS-Yunzai / Miao-Yunzai
+本插件支持 TRSS-Yunzai 与 Miao-Yunzai，请根据网络情况选择仓库。
 
-### ***（一）Yunzai-V3***
-
-> 仅支持Yunzai-V3（TRSS/Miao）的分支，选择仓库，安装到 `yunzai/plugins`：
+### 安装插件
+> 使用 `main3` 分支，安装到 `yunzai/plugins`：
 
 gitee仓库：
 ```
@@ -53,56 +52,6 @@ git clone --branch main3 https://github.com/snowtafir/yuki-plugin.git ./plugins/
 
 ```shell
 pnpm install --filter=yuki-plugin
-```
-
-### ***（二）YunzaiJS***
-> 选择其中一种方式安装插件：
-
-1. npm包安装到`yunzaijs/node_modules`的方式，仅YunzaiJS支持：
-```
- yarn add yz-yuki-plugin -W
-```
-
-选择启用插件方式：
-
-* 方式1（推荐）：
-
-手动新建 `yunzaijs/yunzai.config.json` 文件，输入如下内容，`applications`字段添加的 `"yz-yuki-plugin"`即为启用本插件：
-
-```json
-{
-  "applications": ["@yunzaijs/system", "yz-yuki-plugin"],
-  "middlewares": ["@yunzaijs/mys/message", "@yunzaijs/mys/runtime"]
-}
-```
-* 方式2：
-
-修改 `yunzaijs/yunzai.config.js`：
-```js
-import { defineConfig } from 'yunzaijs'
-export default defineConfig({
-  applications: ["@yunzaijs/system", "yz-yuki-plugin"], //该行添加 'yz-yuki-plugin'
-  middlewares: ["@yunzaijs/mys/message", "@yunzaijs/mys/runtime"]
-})
-```
-
-2. 安装到 `yunzaijs/plugins` 的方式：
-
-> 仅支持Yunzai-Next的分支，选择仓库：
-
-gitee仓库：
-```shell
-git clone --branch main3 https://gitee.com/snowtafir/yuki-plugin.git ./plugins/yuki-plugin
-```
-
-github仓库：
-```shell
-git clone --branch main3 https://github.com/snowtafir/yuki-plugin.git ./plugins/yuki-plugin
-```
-
-* 依赖安装：
-```shell
-yarn install
 ```
 
 # 📦二、插件配置
@@ -210,8 +159,8 @@ https://m.weibo.cn/u/7643376782 # 7643376782 为崩坏星穹铁道博主uid
 ||||
 | **其他指令** |  |  |
 | 查看版本信息 | 查看版本信息 | `#优纪版本` |
-| 更新yuki插件 | 系统指令更新yuki插件，yunzaiJS需安装`@yunzaijs/system` | `#更新yuki-plugin` |
-| 强制更新yuki插件 | 强制更新yuki插件，yunzaiJS需安装`@yunzaijs/system`| `#强制更新yuki-plugin` |
+| 更新yuki插件 | 系统指令更新yuki插件 | `#更新yuki-plugin` |
+| 强制更新yuki插件 | 强制更新yuki插件| `#强制更新yuki-plugin` |
 
 </details>
 
@@ -224,13 +173,14 @@ https://m.weibo.cn/u/7643376782 # 7643376782 为崩坏星穹铁道博主uid
 <details><summary>参与开发，点击展开</summary>
 
 > [!TIP] 
-> * main3分支为编译分支，请勿直接在该分支上进行开发，请使用dev3、npm分支进行同步开发，并提交Pull requests。
-> * 提交PR后由管理员审核，审核成功并合并后会自动进行github actions编译，最终提交编译好的代码到main3分支以及发布到npm。
+> * main3分支为编译分支，请勿直接在该分支上进行开发，请使用dev3分支进行开发，并提交Pull requests。
+> * 由于YunzaiJS上游`core`与`bot`仓库均已归档，npm分支已停止开发，不再同步dev3的新功能与修复；已有版本仅保留供现有用户使用。
+> * 提交PR后由管理员审核，审核成功并合并后会自动进行github actions编译，最终提交编译好的代码到main3分支。
 > * 根据喜好，可使用 [vscode编辑器](https://code.visualstudio.com/) 或其他 IDE 辅助开发
 
 1. Fork 项目到自己的仓库。
 2. clone Fork 后的项目到本地。
-3. 进入clone后的项目目录，打开终端或 git bash 执行 `git checkout xxx` 切换到xxx分支（请依次切换到dev3、npm分支进行同步开发）。
+3. 进入clone后的项目目录，打开终端或 git bash 执行 `git checkout dev3` 切换到dev3分支进行开发。
 4. 准备环境：
 ```sh
 npm config set registry https://registry.npmmirror.com
